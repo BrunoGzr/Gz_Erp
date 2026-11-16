@@ -1,6 +1,12 @@
-def main():
-    print("Hello from app!")
+from fastapi import FastAPI, HTTPException
+
+app = FastAPI()
+
+@app.get("/")
+def root():
+    return {"hello", "world"}
 
 
-if __name__ == "__main__":
-    main()
+@app.get("/health")
+def healthCheck():
+    return True

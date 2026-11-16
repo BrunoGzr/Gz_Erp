@@ -2,6 +2,9 @@
 venv/
 env/
 ENV/
+.env
+.idea
+.venv
 
 # Bytecode compilado
 __pycache__/
@@ -16,8 +19,6 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
-
-.env
 .env.*
 !.env.example
 

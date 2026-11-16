@@ -65,7 +65,9 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.GET,"/",
                                         "/error",
                                         "/favicon.ico",
-                                        "/api/marketplaces/callback/shopee")
+                                        "/api/marketplaces/callback/shopee",
+                                        "/actuator/health",
+                                        "/health")
                                 .permitAll()
                                 .requestMatchers(HttpMethod.OPTIONS, "/**"
                                 ).permitAll()

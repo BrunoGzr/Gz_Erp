@@ -1,7 +1,10 @@
 package com.erpapi.gzerp.dto.Products;
 
 
+import com.erpapi.gzerp.enums.ProductPricingMode;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.annotation.Nullable;
+import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
@@ -17,7 +20,7 @@ public class ProductRegisterDto {
 
     @PositiveOrZero
     @NotNull
-    private Integer stock;
+    private Integer stock = 0;
 
     @Digits(integer = 10 , fraction = 2)
     @NotNull
@@ -43,8 +46,72 @@ public class ProductRegisterDto {
     @NotNull
     private List<UUID> categoryIds;
 
+    @Nullable
+    private String eanGtin;
+
+    @Nullable
+    private String description;
+
+    @Nullable
+    @Positive
+    private BigDecimal weigth;
+
+    @Nullable
+    @Positive
+    private Integer packageLengthMM;
+
+    @Nullable
+    @Positive
+    private Integer packageWidthMM;
+
+    @Nullable
+    @Positive
+    private Integer packageHeightMM;
+
+    @NotNull
+    @Enumerated
+    private ProductPricingMode pricingMode;
+
+    @Nullable
+    @Positive
+    private BigDecimal targetMarginPercent;
+
+    @Nullable
+    @Positive
+    private BigDecimal targetProfitAmount;
+
+    @Nullable
+    @Positive
+    private BigDecimal minPrice;
+
+    @Nullable
+    @Positive
+    private BigDecimal maxPrice;
+
+    @NotNull
+    private Boolean autoPricing;
+
+
     public ProductRegisterDto() {
     }
+
+    @JsonIgnore
+    @AssertTrue(message = "Inform all the package dimensions, or none")
+    public boolean isPackageDimensionsComplete(){
+        boolean any = weigth != null
+                || packageHeightMM != null
+                || packageLengthMM != null
+                || packageWidthMM != null;
+
+        boolean all = weigth != null
+                && packageWidthMM != null
+                && packageLengthMM != null
+                && packageHeightMM != null;
+
+        return !any || all;
+
+    }
+
 
     public String getName() {
         return name;
@@ -82,7 +149,7 @@ public class ProductRegisterDto {
         return imageUrl;
     }
 
-    public void setImageUrl(String imageUrl) {
+    public void setImageUrl(@org.jspecify.annotations.Nullable String imageUrl) {
         this.imageUrl = imageUrl;
     }
 
@@ -108,5 +175,116 @@ public class ProductRegisterDto {
 
     public void setCategoryIds(List<UUID> categoryIds) {
         this.categoryIds = categoryIds;
+    }
+
+
+    public void setStock(Integer stock) {
+        this.stock = stock;
+    }
+
+    @Nullable
+    public String getEanGtin() {
+        return eanGtin;
+    }
+
+    public void setEanGtin(@Nullable String eanGtin) {
+        this.eanGtin = eanGtin;
+    }
+
+    @Nullable
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(@Nullable String description) {
+        this.description = description;
+    }
+
+    @Nullable
+    public BigDecimal getWeigth() {
+        return weigth;
+    }
+
+    public void setWeigth(@Nullable BigDecimal weigth) {
+        this.weigth = weigth;
+    }
+
+    @Nullable
+    public Integer getPackageLengthMM() {
+        return packageLengthMM;
+    }
+
+    public void setPackageLengthMM(@Nullable Integer packageLengthMM) {
+        this.packageLengthMM = packageLengthMM;
+    }
+
+    @Nullable
+    public Integer getPackageWidthMM() {
+        return packageWidthMM;
+    }
+
+    public void setPackageWidthMM(@Nullable Integer packageWidthMM) {
+        this.packageWidthMM = packageWidthMM;
+    }
+
+    @Nullable
+    public Integer getPackageHeightMM() {
+        return packageHeightMM;
+    }
+
+    public void setPackageHeightMM(@Nullable Integer packageHeightMM) {
+        this.packageHeightMM = packageHeightMM;
+    }
+
+    public ProductPricingMode getPricingMode() {
+        return pricingMode;
+    }
+
+    public void setPricingMode(ProductPricingMode pricingMode) {
+        this.pricingMode = pricingMode;
+    }
+
+    @Nullable
+    public BigDecimal getTargetMarginPercent() {
+        return targetMarginPercent;
+    }
+
+    public void setTargetMarginPercent(@Nullable BigDecimal targetMarginPercent) {
+        this.targetMarginPercent = targetMarginPercent;
+    }
+
+    @Nullable
+    public BigDecimal getTargetProfitAmount() {
+        return targetProfitAmount;
+    }
+
+    public void setTargetProfitAmount(@Nullable BigDecimal targetProfitAmount) {
+        this.targetProfitAmount = targetProfitAmount;
+    }
+
+    @Nullable
+    public BigDecimal getMinPrice() {
+        return minPrice;
+    }
+
+    public void setMinPrice(@Nullable BigDecimal minPrice) {
+        this.minPrice = minPrice;
+    }
+
+    @Nullable
+    public BigDecimal getMaxPrice() {
+        return maxPrice;
+    }
+
+    public void setMaxPrice(@Nullable BigDecimal maxPrice) {
+        this.maxPrice = maxPrice;
+    }
+
+    public Boolean getAutoPricing() {
+        return autoPricing;
+    }
+
+    public void setAutoPricing(Boolean autoPricing) {
+        this.autoPricing = autoPricing;
     }
 }

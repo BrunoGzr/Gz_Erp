@@ -40,7 +40,7 @@ public class Categories {
     private LocalDateTime updatedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "categoryType")
+    @Column(name = "category_type")
     private CategoryType categoryType;
 
     public Categories() {

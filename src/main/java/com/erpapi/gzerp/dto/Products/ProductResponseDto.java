@@ -1,8 +1,8 @@
 package com.erpapi.gzerp.dto.Products;
 
 import com.erpapi.gzerp.dto.categories.CategorySummaryDto;
+import com.erpapi.gzerp.enums.ProductPricingMode;
 import com.erpapi.gzerp.enums.ProductStatus;
-import com.erpapi.gzerp.models.Products;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -40,19 +40,25 @@ public class ProductResponseDto {
 
     private ProductStatus status;
 
-    public ProductResponseDto(Products product) {
-        this.name = product.getName();
-        this.publicId = product.getPublicId();
-        this.sku = product.getSku();
-        this.stock = product.getStock();
-        this.baseSellPrice = product.getBaseSellPrice();
-        this.costPrice = product.getCostPrice();
-        this.imageUrl = product.getImageUrl();
-        this.createdAt = product.getCreatedAt();
-        this.sales = product.getSales();
-        this.updatedAt = product.getUpdatedAt();
+    private String eanGtin;
 
-    }
+    private String description;
+
+    private BigDecimal weight;
+
+    private Integer packageLengthMM;
+
+    private Integer packageWidthMM;
+
+    private Integer packageHeightMM;
+
+    private ProductPricingMode pricingMode;
+
+    private BigDecimal targetProfitAmount;
+
+    private BigDecimal targetMarginPercent;
+
+    private LocalDateTime pricingUpdateAt;
 
     public ProductResponseDto() {
     }
@@ -167,5 +173,86 @@ public class ProductResponseDto {
 
     public void setStatus(ProductStatus status) {
         this.status = status;
+    }
+
+
+    public String getEanGtin() {
+        return eanGtin;
+    }
+
+    public void setEanGtin(String eanGtin) {
+        this.eanGtin = eanGtin;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public BigDecimal getWeight() {
+        return weight;
+    }
+
+    public void setWeight(BigDecimal weight) {
+        this.weight = weight;
+    }
+
+    public Integer getPackageLengthMM() {
+        return packageLengthMM;
+    }
+
+    public void setPackageLengthMM(Integer packageLengthMM) {
+        this.packageLengthMM = packageLengthMM;
+    }
+
+    public Integer getPackageWidthMM() {
+        return packageWidthMM;
+    }
+
+    public void setPackageWidthMM(Integer packageWidthMM) {
+        this.packageWidthMM = packageWidthMM;
+    }
+
+    public Integer getPackageHeightMM() {
+        return packageHeightMM;
+    }
+
+    public void setPackageHeightMM(Integer packageHeightMM) {
+        this.packageHeightMM = packageHeightMM;
+    }
+
+    public ProductPricingMode getPricingMode() {
+        return pricingMode;
+    }
+
+    public void setPricingMode(ProductPricingMode pricingMode) {
+        this.pricingMode = pricingMode;
+    }
+
+    public BigDecimal getTargetMarginPercent() {
+        return targetMarginPercent;
+    }
+
+    public void setTargetMarginPercent(BigDecimal targetMarginPercent) {
+        this.targetMarginPercent = targetMarginPercent;
+    }
+
+    public LocalDateTime getPricingUpdateAt() {
+        return pricingUpdateAt;
+    }
+
+    public void setPricingUpdateAt(LocalDateTime pricingUpdateAt) {
+        this.pricingUpdateAt = pricingUpdateAt;
+    }
+
+    public BigDecimal getTargetProfitAmount() {
+        return targetProfitAmount;
+    }
+
+    public void setTargetProfitAmount(BigDecimal targetProfitAmount) {
+        this.targetProfitAmount = targetProfitAmount;
     }
 }

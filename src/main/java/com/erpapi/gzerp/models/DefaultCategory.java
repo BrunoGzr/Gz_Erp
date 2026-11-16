@@ -29,7 +29,7 @@ public class DefaultCategory {
     private LocalDateTime updatedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "categoryType")
+    @Column(name = "category_type")
     private CategoryType categoryType;
 
     public DefaultCategory() {

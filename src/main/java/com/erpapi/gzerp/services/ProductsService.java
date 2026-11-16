@@ -37,42 +37,15 @@ public class ProductsService {
     private final TenantsRepo tenantsRepo;
     private final MarketplaceListingRepo listingRepo;
     private final CategoryRepo categoryRepo;
-    private final DefaultCategoryRepo defaultCategoryRepo;
 
 
-    public ProductsService(ProductsRepo productsRepo, TenantsRepo tenantsRepo, MarketplaceListingRepo listingRepo, CategoryRepo categoryRepo, DefaultCategoryRepo defaultCategoryRepo) {
+    public ProductsService(ProductsRepo productsRepo, TenantsRepo tenantsRepo, MarketplaceListingRepo listingRepo, CategoryRepo categoryRepo) {
         this.productsRepo = productsRepo;
         this.tenantsRepo = tenantsRepo;
         this.listingRepo = listingRepo;
         this.categoryRepo = categoryRepo;
-        this.defaultCategoryRepo = defaultCategoryRepo;
     }
 
-    public void verifyUse(ProductRegisterDto dto, Long tenantId){
-
-        String sku = dto.getSku() == null ? null : dto.getSku().trim();
-        String name = dto.getName() == null ? null : dto.getName().trim();
-
-        if (sku != null && productsRepo.existsBySkuAndTenantId(sku, tenantId)){
-            throw new InvalidProductException("Product Sku already in use, please use another one.");
-        }
-        if (name != null && productsRepo.existsByNameAndTenantId(name,tenantId)){
-            throw  new InvalidProductException("Product Name already in use, please use another one.");
-        }
-    }
-
-    public void verifyUseUpdate(ProductUpdateDto dto, Long tenantId, Products product){
-
-        String sku = dto.getSku() == null ? null : dto.getSku().trim();
-        String name = dto.getName() == null ? null : dto.getName().trim();
-
-        if (sku != null && productsRepo.existsBySkuAndTenant_IdAndIdNot(sku, tenantId, product.getId())){
-            throw new InvalidProductException("Product Sku already in use, please use another one.");
-        }
-        if (name != null && productsRepo.existsByNameAndTenantIdAndIdNot(name,tenantId, product.getId())){
-            throw  new InvalidProductException("Product Name already in use, please use another one.");
-        }
-    }
 
     public ProductPageResponseDto getProductsPage(Pageable pageable, ProductFilterDto filterDto) {
 
@@ -137,9 +110,16 @@ public class ProductsService {
                 }
             }
 
-            if (!categoryIdsInternal.isEmpty()) {
-                predicates.add(existsCategory(root, query, cb, categoryIdsInternal));
-            }
+            boolean hasCategory = filterDto.categoryIds() != null && !filterDto.categoryIds().isEmpty();
+
+            if (hasCategory) {
+                if (!categoryIdsInternal.isEmpty()) {
+                    predicates.add(existsCategory(root, query, cb, categoryIdsInternal));
+
+                } else {
+                        predicates.add(existsCategory(root,query,cb,List.of()));
+                    }
+                }
 
             return cb.and(predicates.toArray(new Predicate[0]));
 
@@ -164,8 +144,6 @@ public class ProductsService {
         List<ListingCountProjectionDto> rawCounts = listingRepo.countListingsByProductIds(productsIds);
 
         Map<Long, Map<String, Long>> countsByProductId = new HashMap<>(); // Formato { 1: {{Shopee: 1}, {Mercado_livre: 2}}
-
-
 
         for (ListingCountProjectionDto row : rawCounts) {
             countsByProductId.computeIfAbsent(row.getProductId(), k -> new HashMap<>())
@@ -200,50 +178,6 @@ public class ProductsService {
                 page.getSize(),
                 page.hasNext()
         );
-    }
-
-    private Predicate existsCategory(Root<Products> root,
-                                     CriteriaQuery<?> query,
-                                     CriteriaBuilder cb,
-                                     Collection<Long> categoryIds) {
-
-        Subquery<Long> sub = query.subquery(Long.class);
-        Root<Products> subRoot = sub.from(Products.class);
-        Join<Products, Categories> catJoin = subRoot.join("categories", JoinType.INNER);
-
-        sub.select(subRoot.get("id"))
-                .where(
-                        cb.equal(subRoot, root),
-                        catJoin.get("id").in(categoryIds)
-                );
-
-        return cb.exists(sub);
-    }
-
-    private Predicate existsListing(Root<Products> root,
-                                    CriteriaQuery<?> query,
-                                    CriteriaBuilder cb,
-                                    Collection<Marketplace> marketplaces){
-
-        Subquery<Long> sub = query.subquery(Long.class);
-
-        Root<MarketplaceListing> subRoot = sub.from(MarketplaceListing.class);
-
-        sub.select(subRoot.get("id"));
-
-        Predicate correlation = cb.equal(subRoot.get("product"),root);
-        Predicate isActive =cb.isTrue(subRoot.get("active"));
-
-        Predicate predicate = cb.and(correlation,isActive);
-
-        if (marketplaces != null && !marketplaces.isEmpty()) {
-            Predicate marketplaceFilter = subRoot.get("marketplace").in(marketplaces);
-            predicate = cb.and(predicate, marketplaceFilter);
-        }
-
-        sub.where(predicate);
-
-        return cb.exists(sub);
     }
 
     @Transactional
@@ -323,20 +257,7 @@ public class ProductsService {
             throw new InvalidProductException("Product Name or Sku already in use, please use another one");
         }
 
-        return mapResponseDtoToProduct(actualProduct);
-    }
-
-    private String generateRandomSku(Products product){
-
-        String firstName = product.getName().trim().split("\\s+")[0];
-        if (firstName.length() > 43){
-            firstName = firstName.substring(0,43);
-        }
-
-        String randomChars = UUID.randomUUID().toString().substring(0,6);
-
-        return firstName + "-" + randomChars;
-
+        return mapResponseDtoToProductBatch(List.of(actualProduct)).getFirst();
     }
 
     @Transactional
@@ -381,6 +302,20 @@ public class ProductsService {
         newProduct.setUpdatedAt(now);
         newProduct.setMinStock(dto.getMinStock() == null ? 20 :dto.getMinStock());
         newProduct.setCostPrice(dto.getCostPrice());
+        newProduct.setBaseSellPrice(dto.getBaseSellPrice());
+        newProduct.setSales(0);
+        newProduct.setEanGtin(dto.getEanGtin());
+        newProduct.setDescription(dto.getDescription() == null || dto.getDescription().isBlank() ? null : dto.getDescription().trim());
+        newProduct.setWeigth(dto.getWeigth());
+        newProduct.setPackageLengthMM(dto.getPackageLengthMM());
+        newProduct.setPackageWidthMM(dto.getPackageWidthMM());
+        newProduct.setPackageHeightMM(dto.getPackageHeightMM());
+        newProduct.setPricingMode(dto.getPricingMode());
+        newProduct.setTargetMarginPercent(dto.getTargetMarginPercent());
+        newProduct.setTargetProfitAmount(dto.getTargetProfitAmount());
+        newProduct.setMinPrice(dto.getMinPrice());
+        newProduct.setMaxPrice(dto.getMaxPrice());
+        newProduct.setAutoPricing(dto.getAutoPricing());
 
         List<UUID> requested = dto.getCategoryIds().stream().distinct().toList();
 
@@ -397,8 +332,7 @@ public class ProductsService {
         }
 
         newProduct.setCategories(new HashSet<>(resolvedCategories));
-        newProduct.setBaseSellPrice(dto.getBaseSellPrice());
-        newProduct.setSales(0);
+
 
         try {
             newProduct = productsRepo.saveAndFlush(newProduct);
@@ -417,7 +351,7 @@ public class ProductsService {
 
         boolean haveNull = list.stream().anyMatch(Objects::isNull);
 
-        if (haveNull || list.size() > 200){
+        if (haveNull || list.size() > 200 ){
             throw new NoArgumentException("Failed to update Status, no items found");
         }
 
@@ -460,78 +394,8 @@ public class ProductsService {
         Products product = productsRepo.findByPublicIdAndTenant_IdAndActiveTrue(publicId,tenantid).orElseThrow(
                 () -> new EntityNotFoundException("Product"));
 
-        return mapResponseDtoToProduct(product);
+        return mapResponseDtoToProductBatch(List.of(product)).getFirst();
     }
-
-    @Transactional
-    protected Products updateProductLogic(Products actualProduct, ProductUpdateDto dto, Long tenantId){
-
-
-
-        if (dto.getStatus() != null && !dto.getStatus().name().isBlank()){
-            actualProduct.setStatus(dto.getStatus());
-        }
-
-        if (dto.getName() != null && !dto.getName().isBlank()){
-            String name = dto.getName().replace("(?U)\\s", "").trim();
-            actualProduct.setName(name);
-        }
-
-        if (dto.getSku() == null || dto.getSku().isBlank()){
-            actualProduct.setSku(generateRandomSku(actualProduct));
-        }
-        else {
-            String sku = dto.getSku().replace("(?U)\\s", "").trim();
-            actualProduct.setSku(sku);
-        }
-
-        if (dto.getBaseSellPrice() != null){
-            actualProduct.setBaseSellPrice(dto.getBaseSellPrice());
-        }
-
-        if (dto.getCategoryIds() != null){
-            if (dto.getCategoryIds().isEmpty()){
-                actualProduct.getCategories().clear();
-            }else {
-                List<UUID> requested = dto.getCategoryIds().stream().distinct().toList();
-
-                List<Categories> resolvedCategories = categoryRepo.findAllByActiveTrueAndTenant_IdAndPublicIdIn(tenantId,dto.getCategoryIds());
-
-                if (resolvedCategories.size() != requested.size()){
-                    Set<UUID> found = resolvedCategories.stream().map(Categories::getPublicId).collect(Collectors.toSet());
-
-                    List<UUID> missing = dto.getCategoryIds().stream()
-                            .filter(id -> !found.contains(id))
-                            .toList();
-
-                    throw new InvalidCategoryException("Categories invalid or inactive: " + missing);
-                }
-
-                actualProduct.getCategories().clear();
-                actualProduct.getCategories().addAll(resolvedCategories);
-            }
-        }
-
-        if (dto.getImageUrl() != null){
-            String j = dto.getImageUrl();
-            actualProduct.setImageUrl( j.isBlank()? null : j );
-        }
-
-        if (dto.getCostPrice() != null){
-            actualProduct.setCostPrice(dto.getCostPrice());
-        }
-
-        if (dto.getMinStock() != null){
-            actualProduct.setMinStock(dto.getMinStock());
-        }
-
-        if (dto.getStock() != null){
-            actualProduct.setStock(dto.getStock());
-        }
-
-        return actualProduct;
-    }
-
 
     @Transactional
     public List<ProductResponseDto> updateProductsBulk(List<ProductUpdateDto> dtos){
@@ -619,43 +483,202 @@ public class ProductsService {
         productsRepo.deactivateByTenant_IdAndActiveTrueAndIdIn(productIds,tenantId);
     }
 
-    private ProductResponseDto mapResponseDtoToProduct(Products actualProduct){
 
-        List<ListingCountProjectionDto> rawCounts = listingRepo.countListingsByProductIds(List.of(actualProduct.getId()));
 
-        Map<String, Long> listingCount = new HashMap<>();
 
-        for (ListingCountProjectionDto row : rawCounts){
-            listingCount.put(row.getMarketplace(),row.getTotal());
+
+
+
+
+//    UTILS
+
+    private void verifyUse(ProductRegisterDto dto, Long tenantId){
+
+        String sku = dto.getSku() == null ? null : dto.getSku().trim();
+        String name = dto.getName() == null ? null : dto.getName().trim();
+
+        if (sku != null && productsRepo.existsBySkuAndTenantId(sku, tenantId)){
+            throw new InvalidProductException("Product Sku already in use, please use another one.");
+        }
+        if (name != null && productsRepo.existsByNameAndTenantId(name,tenantId)){
+            throw  new InvalidProductException("Product Name already in use, please use another one.");
+        }
+    }
+
+    private Predicate existsCategory(Root<Products> root,
+                                     CriteriaQuery<?> query,
+                                     CriteriaBuilder cb,
+                                     Collection<Long> categoryIds) {
+
+        Subquery<Long> sub = query.subquery(Long.class);
+        Root<Products> subRoot = sub.from(Products.class);
+        Join<Products, Categories> catJoin = subRoot.join("categories", JoinType.INNER);
+
+        sub.select(subRoot.get("id"))
+                .where(
+                        cb.equal(subRoot, root),
+                        catJoin.get("id").in(categoryIds)
+                );
+
+        return cb.exists(sub);
+    }
+
+    private Predicate existsListing(Root<Products> root,
+                                    CriteriaQuery<?> query,
+                                    CriteriaBuilder cb,
+                                    Collection<Marketplace> marketplaces){
+
+        Subquery<Long> sub = query.subquery(Long.class);
+
+        Root<MarketplaceListing> subRoot = sub.from(MarketplaceListing.class);
+
+        sub.select(subRoot.get("id"));
+
+        Predicate correlation = cb.equal(subRoot.get("product"),root);
+        Predicate isActive =cb.isTrue(subRoot.get("active"));
+
+        Predicate predicate = cb.and(correlation,isActive);
+
+        if (marketplaces != null && !marketplaces.isEmpty()) {
+            Predicate marketplaceFilter = subRoot.get("marketplace").in(marketplaces);
+            predicate = cb.and(predicate, marketplaceFilter);
         }
 
-        ProductResponseDto response = new ProductResponseDto();
+        sub.where(predicate);
 
-        response.setPublicId(actualProduct.getPublicId());
-        response.setSku(actualProduct.getSku());
-        response.setName(actualProduct.getName());
-        response.setStock(actualProduct.getStock());
-        response.setBaseSellPrice(actualProduct.getBaseSellPrice());
-        response.setCostPrice(actualProduct.getCostPrice());
-        response.setImageUrl(actualProduct.getImageUrl());
-        response.setSales(actualProduct.getSales());
-        response.setCreatedAt(actualProduct.getCreatedAt());
-        response.setUpdatedAt(actualProduct.getUpdatedAt());
-        response.setListingCount(listingCount);
-        response.setMinStock(actualProduct.getMinStock());
-        response.setCategories(actualProduct.getCategories().stream().map(category -> {
-            return new CategorySummaryDto(category.getPublicId(),category.getName(),category.getCategoryType());
-        }).toList());
-        response.setStatus(actualProduct.getStatus());
+        return cb.exists(sub);
+    }
 
+    private String generateRandomSku(Products product){
 
-        return response;
+        String firstName = product.getName().trim().split("\\s+")[0];
+        if (firstName.length() > 43){
+            firstName = firstName.substring(0,43);
+        }
 
+        String randomChars = UUID.randomUUID().toString().substring(0,6);
+
+        return firstName + "-" + randomChars;
 
     }
 
+    private Products updateProductLogic(Products actualProduct, ProductUpdateDto dto, Long tenantId){
+
+        if (dto.getStatus() != null && !dto.getStatus().name().isBlank()){
+            actualProduct.setStatus(dto.getStatus());
+        }
+
+        if (dto.getName() != null && !dto.getName().isBlank()){
+            String name = dto.getName().replaceAll("\\s+", " ").trim();
+            actualProduct.setName(name);
+        }
+
+        if (dto.getSku() != null) {
+            if (dto.getSku().isBlank()){
+                actualProduct.setSku(generateRandomSku(actualProduct));
+            }else {
+                actualProduct.setSku(dto.getSku().replaceAll("\\s+", "").trim());
+            }
+        }
+
+        if (dto.getBaseSellPrice() != null){
+            actualProduct.setBaseSellPrice(dto.getBaseSellPrice());
+        }
+
+        if (dto.getCategoryIds() != null){
+            if (dto.getCategoryIds().isEmpty()){
+                actualProduct.getCategories().clear();
+            }else {
+                List<UUID> requested = dto.getCategoryIds().stream().distinct().toList();
+
+                List<Categories> resolvedCategories = categoryRepo.findAllByActiveTrueAndTenant_IdAndPublicIdIn(tenantId,dto.getCategoryIds());
+
+                if (resolvedCategories.size() != requested.size()){
+                    Set<UUID> found = resolvedCategories.stream().map(Categories::getPublicId).collect(Collectors.toSet());
+
+                    List<UUID> missing = dto.getCategoryIds().stream()
+                            .filter(id -> !found.contains(id))
+                            .toList();
+
+                    throw new InvalidCategoryException("Categories invalid or inactive: " + missing);
+                }
+
+                actualProduct.getCategories().clear();
+                actualProduct.getCategories().addAll(resolvedCategories);
+            }
+        }
+
+        if (dto.getImageUrl() != null){
+            String j = dto.getImageUrl();
+            actualProduct.setImageUrl( j.isBlank()? null : j );
+        }
+
+        if (dto.getCostPrice() != null){
+            actualProduct.setCostPrice(dto.getCostPrice());
+        }
+
+        if (dto.getMinStock() != null){
+            actualProduct.setMinStock(dto.getMinStock());
+        }
+
+        if (dto.getStock() != null){
+            actualProduct.setStock(dto.getStock());
+        }
+
+        if (dto.getDescription() != null){
+            actualProduct.setDescription(dto.getDescription().trim());
+
+        }
+
+        if (dto.getEanGtin() != null){
+            actualProduct.setEanGtin(dto.getEanGtin());
+        }
+
+        if (dto.getWeigth() != null){
+            actualProduct.setWeigth(dto.getWeigth());
+        }
+
+        if (dto.getPackageHeightMM() != null){
+            actualProduct.setPackageHeightMM(dto.getPackageHeightMM());
+        }
+
+        if (dto.getPackageWidthMM() != null){
+            actualProduct.setPackageWidthMM(dto.getPackageWidthMM());
+        }
+
+        if (dto.getPackageLengthMM() != null){
+            actualProduct.setPackageLengthMM(dto.getPackageLengthMM());
+        }
+
+        if (dto.getPricingMode() != null){
+            actualProduct.setPricingMode(dto.getPricingMode());
+        }
+
+        if (dto.getMinPrice() != null ){
+            actualProduct.setMinPrice(dto.getMinPrice());
+        }
+
+        if (dto.getMaxPrice() != null){
+            actualProduct.setMaxPrice(dto.getMaxPrice());
+        }
+
+        if (dto.getAutoPricing() != null ){
+            actualProduct.setAutoPricing(dto.getAutoPricing());
+        }
+
+        if(dto.getTargetMarginPercent() != null){
+            actualProduct.setTargetMarginPercent(dto.getTargetMarginPercent());
+        }
+
+        if (dto.getTargetProfitAmount() != null){
+            actualProduct.setTargetProfitAmount(dto.getTargetProfitAmount());
+        }
+
+        return actualProduct;
+    }
+
     private ProductResponseDto mapResponseDtoToProduct(Products actualProduct, Map<String,Long> listingCount
-                                                                      , List<CategorySummaryDto> categories){
+            , List<CategorySummaryDto> categories){
 
         ProductResponseDto response = new ProductResponseDto();
 
@@ -673,13 +696,23 @@ public class ProductsService {
         response.setMinStock(actualProduct.getMinStock());
         response.setCategories(categories);
         response.setStatus(actualProduct.getStatus());
+        response.setEanGtin(actualProduct.getEanGtin());
+        response.setDescription(actualProduct.getDescription());
+        response.setWeight(actualProduct.getWeigth());
+        response.setWeight(actualProduct.getWeigth());
+        response.setPackageLengthMM(actualProduct.getPackageLengthMM());
+        response.setPackageWidthMM(actualProduct.getPackageWidthMM());
+        response.setPackageHeightMM(actualProduct.getPackageHeightMM());
+        response.setPricingMode(actualProduct.getPricingMode());
+        response.setTargetProfitAmount(actualProduct.getTargetProfitAmount());
+        response.setTargetMarginPercent(actualProduct.getTargetMarginPercent());
+        response.setPricingUpdateAt(actualProduct.getPricingUpdateAt());
 
         return response;
-
-
     }
 
     private List<ProductResponseDto> mapResponseDtoToProductBatch(List<Products> products){
+
         if (products.isEmpty()){
             return List.of();
         }
@@ -719,17 +752,13 @@ public class ProductsService {
                 .collect(Collectors.groupingBy(
                         CategoryByProductProjection::getProductId,
                         Collectors.mapping(row -> new CategorySummaryDto(
-                                UUID.fromString(row.getPublicId()),
-                                row.getName(),
-                                row.getType()
-                        ),
+                                        UUID.fromString(row.getPublicId()),
+                                        row.getName(),
+                                        row.getType()
+                                ),
                                 Collectors.toList())
                 ));
     }
-
-
-
-
 
 
 
