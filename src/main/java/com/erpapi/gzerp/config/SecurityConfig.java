@@ -60,7 +60,8 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.POST,"/register",
                                         "/api/auth/login",
                                         "/api/auth/logout",
-                                        "/api/auth/refresh"
+                                        "/api/auth/refresh",
+                                        "/internal/queue/test/*"
                                 ).permitAll()
                                 .requestMatchers(HttpMethod.GET,"/",
                                         "/error",
