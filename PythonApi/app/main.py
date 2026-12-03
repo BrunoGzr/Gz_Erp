@@ -1,12 +1,14 @@
-from fastapi import FastAPI, HTTPException
+import os
+import time
+from dotenv import load_dotenv
 
-app = FastAPI()
+os.environ['TZ']='UTC'
 
-@app.get("/")
-def root():
-    return {"hello", "world"}
+if hasattr(time):
+    time.tzset()
 
 
-@app.get("/health")
-def healthCheck():
-    return True
+import core/RabbitMQConfig as config
+
+
+

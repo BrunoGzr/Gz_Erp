@@ -7,8 +7,5 @@ import org.springframework.stereotype.Service;
 public class ListenerService {
 
 
-    @RabbitListener(queues = "products.sync")
-    public void receiveSyncProduts(String test){
-        System.out.println(test);
-    }
+
 }
