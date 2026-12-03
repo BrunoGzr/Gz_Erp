@@ -49,7 +49,7 @@ def createSignIn(payload: str | bytes, receivedTime: str | None = None) -> dict:
         "sign": signature 
     }
 
-def checkSign(payload: str, receivedSign: str, timeCreated: str) -> bool:
+def checkSign(payload: str | bytes, receivedSign: str, timeCreated: str) -> bool:
 
     if not timeCreated or not receivedSign or not payload:
         return False

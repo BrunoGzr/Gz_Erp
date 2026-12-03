@@ -1,9 +1,11 @@
+from time import time
 import threading
-from pika import URLParameters, channel
+from pika import URLParameters, channel, Connection
 from multiprocessing import connection
 import pika
-import os
+import os, json, logging
 from dotenv import load_dotenv
+from ..services.AuthenticationService import createSignIn
 
 load_dotenv()
 
@@ -19,8 +21,58 @@ params = pika.URLParameters(rabbitmqURL)
 params.heartbeat = 30
 params.blocked_connection_timeout = 300
 params.client_properties = {"Python-Worker": "1"}
+logger = logging.getLogger(__name__)
 
-def processando(ch, method,props,body):
+
+def publishResult(result: dict, exchangeName: str, RoutingKeyName: str, connection, maxRetries: int = 5):
+
+    bodyBytes = json.dumps(result,separators=(",",":")).encode("utf-8")
+    signCreated = createSignIn(bodyBytes)
+
+    headerTime = os.environ.get("HEADER_TIME_NAME")
+    headerSign = os.environ.get("HEADER_SIGN_NAME")
+
+    
+    properties = pika.BasicProperties(
+                content_type="application/json",
+                delivery_mode=2,
+                headers={
+                    headerTime: signCreated["timestamp"],
+                    headerSign: signCreated["sign"]
+                }
+            )
+    
+
+    for attempt in range(1, maxRetries + 1 ):
+        try:
+            channel = connection.channel()
+
+            channel.basic_publish(
+                exchange=exchangeName,
+                routing_key=RoutingKeyName,
+                body=bodyBytes,
+                properties=properties
+            )
+            logger.info(f"Publish Successfull in {exchangeName}/{RoutingKeyName} ")
+            return
+        
+        except Exception as e:
+            logger.warning(f"Failed to publish in {exchangeName}/{RoutingKeyName}, attempt number: {attempt}, reason: {e}")
+            
+            if attempt == maxRetries:
+                logger.error(f"All tries failed, Giving up.")
+                raise
+            
+            time.sleep(2** attempt)
+
+        finally:
+            if channel and channel.is_open:
+                channel.close()
+
+
+
+def verifyAuth(ch, method,props,body):
+
     print("deu certo irmão, yeyy, tua mensagem foi: " + body)
     ch.basic_ack(method.delivery_tag)
 

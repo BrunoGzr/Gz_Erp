@@ -8,7 +8,6 @@ if hasattr(time):
     time.tzset()
 
 
-import core/RabbitMQConfig as config
 
 
 
