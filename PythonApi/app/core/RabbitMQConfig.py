@@ -71,10 +71,14 @@ def publishResult(result: dict, exchangeName: str, RoutingKeyName: str, connecti
 
 
 
-def verifyAuth(ch, method,props,body):
+def processando(ch, method,props,body):
 
-    print("deu certo irmão, yeyy, tua mensagem foi: " + body)
+    print("deu certo irmão, yeyy, tua mensagem foi: " + body.decode("utf-8"))
     ch.basic_ack(method.delivery_tag)
+
+    publishResult({"result": "result"},"products","products.sync.response", ch)
+
+
 
 
 def main():
