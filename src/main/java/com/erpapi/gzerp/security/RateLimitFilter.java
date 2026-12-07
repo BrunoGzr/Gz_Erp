@@ -60,4 +60,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         return request.getRemoteAddr();
     }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request){
+        return request.getRequestURI().startsWith("/internal/");
+    }
 }

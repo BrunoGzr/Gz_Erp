@@ -41,4 +41,11 @@ public class TenantContextFilter extends OncePerRequestFilter {
             throw new ServletException(e);
         }};
 
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request){
+        return request.getRequestURI().startsWith("/internal/");
     }
+
+    }
+
+

@@ -1,11 +1,8 @@
 package com.erpapi.gzerp.services;
 
 import com.erpapi.gzerp.exceptions.InvalidCredentialsException;
-import org.bouncycastle.util.encoders.Hex;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -15,15 +12,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 
@@ -40,9 +34,10 @@ public class PythonService {
     @Value("${PYTHON_SIGNATURE}")
     public String pythonSig;
 
-    public void verifyAutenticity(byte[] payload,String timestamp, String signature ){
+    public void verifyAuthenticity(byte[] payload, String timestamp, String signature ){
 
         if (payload == null || timestamp == null || signature == null){
+            
             List<String> whatIsNull = new ArrayList<>();
             if (payload == null) whatIsNull.add("Payload");
             if (timestamp == null) whatIsNull.add("Timestamp");
@@ -128,6 +123,14 @@ public class PythonService {
 
         return HexFormat.of().formatHex(hmacBytes);
 
+    }
+
+    public String getHeaderSign(){
+        return HEADER_SIGN;
+    }
+
+    public String getHeaderTime(){
+        return HEADER_TIME;
     }
 
 

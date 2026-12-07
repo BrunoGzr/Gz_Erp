@@ -1,4 +1,4 @@
-from time import time
+import time
 import threading
 from pika import URLParameters, channel, Connection
 from multiprocessing import connection
@@ -10,6 +10,8 @@ from ..services.AuthenticationService import createSignIn
 load_dotenv()
 
 rabbitmqURL= os.getenv("RABBITMQ_URL")
+
+logging.basicConfig(level=logging.INFO)
 
 user = os.environ.get("RABBITMQ_USER")
 
@@ -42,9 +44,11 @@ def publishResult(result: dict, exchangeName: str, RoutingKeyName: str, connecti
                 }
             )
     
+    channel = None
 
     for attempt in range(1, maxRetries + 1 ):
         try:
+
             channel = connection.channel()
 
             channel.basic_publish(
@@ -71,16 +75,6 @@ def publishResult(result: dict, exchangeName: str, RoutingKeyName: str, connecti
 
 
 
-def processando(ch, method,props,body):
-
-    print("deu certo irmão, yeyy, tua mensagem foi: " + body.decode("utf-8"))
-    ch.basic_ack(method.delivery_tag)
-
-    publishResult({"result": "result"},"products","products.sync.response", ch)
-
-
-
-
 def main():
     parado = threading.Event()
 
@@ -89,6 +83,11 @@ def main():
         on_close_callback=lambda conn, reason : parado.set(),
     )
     channel = connection.channel()
+
+    def processando(ch, method, props, body):
+        print("deu certo irmão, yeyy, tua mensagem foi: " + body.decode("utf-8"))
+        publishResult({"result": "result"}, "products", "products.sync.response", connection)
+        ch.basic_ack(method.delivery_tag)
 
     channel.basic_qos(prefetch_count=1)
 

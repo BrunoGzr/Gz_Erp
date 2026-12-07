@@ -2,10 +2,11 @@ import os
 import time
 from dotenv import load_dotenv
 
-os.environ['TZ']='UTC'
+from app.core.RabbitMQConfig import mainSafadeza
 
-if hasattr(time):
-    time.tzset()
+def main():
+    mainSafadeza()
+
 
 
 

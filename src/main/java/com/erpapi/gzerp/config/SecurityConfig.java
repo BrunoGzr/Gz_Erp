@@ -1,8 +1,9 @@
 package com.erpapi.gzerp.config;
 
-
+import com.erpapi.gzerp.security.PythonSignatureFilter;
 import com.erpapi.gzerp.security.RateLimitFilter;
 import com.erpapi.gzerp.security.TenantContextFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -13,22 +14,21 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 import java.util.List;
 
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@Order
 public class SecurityConfig {
+
+    @Value("${API_CORS_CONFIG}")
+    private String urlCors;
 
     private final JwtAuthEntryPoint jwtAuthEntryPoint;
 
@@ -38,14 +38,35 @@ public class SecurityConfig {
 
     private final TenantContextFilter tenantContextFilter;
 
-    public SecurityConfig(JwtAuthEntryPoint jwtAuthEntryPoint, JwtAuthenticationFilter jwtAuthenticationFilter, RateLimitFilter rateLimitFilter, TenantContextFilter tenantContextFilter) {
+    private final PythonSignatureFilter pythonSignatureFilter;
+
+    public SecurityConfig(JwtAuthEntryPoint jwtAuthEntryPoint, JwtAuthenticationFilter jwtAuthenticationFilter, RateLimitFilter rateLimitFilter, TenantContextFilter tenantContextFilter, PythonSignatureFilter pythonSignatureFilter) {
         this.jwtAuthEntryPoint = jwtAuthEntryPoint;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.rateLimitFilter = rateLimitFilter;
         this.tenantContextFilter = tenantContextFilter;
+        this.pythonSignatureFilter = pythonSignatureFilter;
     }
 
     @Bean
+    @Order(1)
+    public SecurityFilterChain internalFilterChain(HttpSecurity http) throws Exception{
+        http
+                .securityMatcher("/internal/**")
+                .csrf(csrf -> csrf.disable() )
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(jwtAuthEntryPoint))
+                .authorizeHttpRequests(auth -> auth
+                        .anyRequest().authenticated())
+                .addFilterBefore(pythonSignatureFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception{
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -61,7 +82,7 @@ public class SecurityConfig {
                                         "/api/auth/login",
                                         "/api/auth/logout",
                                         "/api/auth/refresh",
-                                        "/internal/queue/test/*"
+                                        "/api/queue/test/*"
                                 ).permitAll()
                                 .requestMatchers(HttpMethod.GET,"/",
                                         "/error",
@@ -81,6 +102,8 @@ public class SecurityConfig {
     }
 
 
+
+
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration authenticationConfiguration) throws  Exception{
@@ -97,7 +120,7 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
 
         config.setAllowedOrigins(List.of(
-                "http://localhost:4200"
+                urlCors
         ));
 
         config.setAllowedMethods(List.of(
@@ -117,7 +140,6 @@ public class SecurityConfig {
                 "Location"
         ));
 
-        config.setAllowCredentials(true);
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**",config);

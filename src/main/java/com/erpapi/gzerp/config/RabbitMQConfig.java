@@ -43,9 +43,13 @@ public class RabbitMQConfig {
         DirectExchange products = new DirectExchange("products",true,false);
 
         Queue productsSync = QueueBuilder.durable("products.sync").build();
+        Queue productsSyncResponse = QueueBuilder.durable("products.sync.response").build();
+
+
 
         return new Declarables(
-                products, productsSync, BindingBuilder.bind(productsSync).to(products).with("products.sync")
+                products, productsSync, BindingBuilder.bind(productsSync).to(products).with("products.sync"),
+                products, productsSyncResponse, BindingBuilder.bind(productsSyncResponse).to(products).with("products.sync.response")
         );
     }
 

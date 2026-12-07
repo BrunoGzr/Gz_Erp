@@ -22,22 +22,22 @@ public class ListenerService {
         this.pythonService = pythonService;
     }
 
-    @RabbitListener(queues = "products.sync.response")
-    public void onPythonResponse(
-            Message message,
-            Channel channel,
-            @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag,
-            @Header(name = HEADER_SIGN, required = false) String receivedSign,
-            @Header(name = HEADER_TIME, required = false) String timestampReceived) throws IOException{
-
-
-        if (receivedSign == null || timestampReceived == null){
-            channel.basicNack(deliveryTag,false,false);
-        }
-
-
-        if (pythonService.verifyAutenticity(message,);)
-
-    }
+//    @RabbitListener(queues = "products.sync.response")
+//    public void onPythonResponse(
+//            Message message,
+//            Channel channel,
+//            @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag,
+//            @Header(name = HEADER_SIGN, required = false) String receivedSign,
+//            @Header(name = HEADER_TIME, required = false) String timestampReceived) throws IOException{
+//
+//
+//        if (receivedSign == null || timestampReceived == null){
+//            channel.basicNack(deliveryTag,false,false);
+//        }
+//
+//
+//        if (pythonService.verifyAuthenticity(message,);)
+//
+//    }
 
 }
