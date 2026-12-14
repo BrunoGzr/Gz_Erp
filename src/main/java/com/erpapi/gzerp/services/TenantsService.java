@@ -58,7 +58,7 @@ public class TenantsService {
         newTenant.setStatus(Status.ACTIVE);
         newTenant.setIsAdmin(false);
         newTenant.setPhone(dto.getPhone());
-        newTenant.setPublic_id(UUID.randomUUID());
+        newTenant.setPublicId(UUID.randomUUID());
         if (dto.getNomeFantasia() != null) {
             newTenant.setNomeFantasia(dto.getNomeFantasia());}
         newTenant = tenantsRepo.save(newTenant);

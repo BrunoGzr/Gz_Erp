@@ -112,7 +112,7 @@ Devido a volatilidade de integração das APIs, todas as integracoes de marketpl
 
 | Tecnologia | Versao | Funcao |
 |-----------|--------|--------|
-| Java | 26     | Linguagem principal |
+| Java | 25     | Linguagem principal |
 | Spring Boot | 4.0.6  | Framework principal |
 | Spring Security | —      | Autenticacao e autorizacao |
 | Spring Data JPA | —      | ORM e acesso a dados |

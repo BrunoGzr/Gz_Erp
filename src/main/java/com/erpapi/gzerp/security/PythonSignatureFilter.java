@@ -40,11 +40,11 @@ public class PythonSignatureFilter extends OncePerRequestFilter {
             return;
         }
 
-        String uri = request.getRequestURI();
+        byte[] payload = getPayload(request);
 
         try {
 
-            pythonService.verifyAuthenticity(getPayload(uri), timestamp,sign);
+            pythonService.verifyAuthenticity(payload, timestamp,sign);
 
         } catch (Exception e){
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED,"Invalid Hmac, message: \n" + e.getMessage());
@@ -59,13 +59,20 @@ public class PythonSignatureFilter extends OncePerRequestFilter {
 
     }
 
-    private byte[] getPayload(String uri){
-        return (uri + "." + FIXED_PAYLOAD).getBytes(StandardCharsets.UTF_8);
+    private byte[] getPayload(HttpServletRequest request){
+
+        String query = request.getQueryString();
+
+        String payload = request.getMethod()
+                + "." + request.getRequestURI()
+                + "." + (query == null? "" : query);
+
+        return payload.getBytes(StandardCharsets.UTF_8);
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request){
         return !request.getRequestURI().startsWith("/internal/");
     }
-    
+
 }

@@ -1,8 +1,14 @@
 package com.erpapi.gzerp.services;
 
+import com.erpapi.gzerp.dto.Products.MarketplaceSyncResponse;
+import com.erpapi.gzerp.enums.Marketplace;
 import com.erpapi.gzerp.exceptions.InvalidCredentialsException;
+import com.erpapi.gzerp.integrations.shopee.services.ShopeeService;
+import com.erpapi.gzerp.models.MarketplaceTokens;
+import com.erpapi.gzerp.repositories.MarketplacesTokensRepo;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,16 +26,26 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class PythonService {
 
     private static final String HEADER_SIGN = "X-Sign";
     private static final String HEADER_TIME = "X-Timestamp";
+    private final MarketplacesTokensRepo marketplacesTokensRepo;
+    private final ShopeeService shopeeService;
+
+
 
     private final String algorithm = "HmacSha256";
 
     private final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS");
+
+    public PythonService(ShopeeService shopeeService, MarketplacesTokensRepo marketplacesTokensRepo) {
+        this.shopeeService = shopeeService;
+        this.marketplacesTokensRepo = marketplacesTokensRepo;
+    }
 
     @Value("${PYTHON_SIGNATURE}")
     public String pythonSig;
@@ -37,7 +53,7 @@ public class PythonService {
     public void verifyAuthenticity(byte[] payload, String timestamp, String signature ){
 
         if (payload == null || timestamp == null || signature == null){
-            
+
             List<String> whatIsNull = new ArrayList<>();
             if (payload == null) whatIsNull.add("Payload");
             if (timestamp == null) whatIsNull.add("Timestamp");
@@ -132,6 +148,23 @@ public class PythonService {
     public String getHeaderTime(){
         return HEADER_TIME;
     }
+
+    @Transactional
+    public MarketplaceSyncResponse getAccessToken(UUID marketplaceId, UUID tenantId){
+
+
+        MarketplaceTokens store = marketplacesTokensRepo.findByPublicIdAndTenant_PublicId(marketplaceId,tenantId).orElseThrow(
+                () -> new InvalidCredentialsException("Store not found.")
+        );
+
+        store = shopeeService.resolveValidTokenShopee(store);
+
+        return new MarketplaceSyncResponse(Marketplace.SHOPEE,store.getId(),store.getAccessToken(),store.getAccessTokenExpiresAt().toString(),store.getTenant().getPublicId());
+
+    }
+
+
+
 
 
 }

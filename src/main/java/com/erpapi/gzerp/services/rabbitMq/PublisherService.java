@@ -1,11 +1,8 @@
 package com.erpapi.gzerp.services.rabbitMq;
 
-import com.erpapi.gzerp.dto.Products.MarketplaceSync;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import javax.print.DocFlavor;
 
 @Service
 public class PublisherService {

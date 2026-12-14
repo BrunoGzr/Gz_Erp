@@ -15,4 +15,8 @@ public interface MarketplacesTokensRepo extends JpaRepository<MarketplaceTokens,
     Optional<MarketplaceTokens> findByMarketplaceAndShopId(Marketplace marketplace, Long shopId);
 
     Optional<MarketplaceTokens> findByPublicIdAndTenant_Id(UUID publicId, Long tenantId);
+
+    Optional<MarketplaceTokens> findByPublicIdAndTenant_PublicId(UUID publicId, UUID publicTenantId);
+
+
 }

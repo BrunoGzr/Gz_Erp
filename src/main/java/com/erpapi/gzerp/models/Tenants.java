@@ -25,7 +25,7 @@ public class Tenants {
 
     @Column(name = "public_id", nullable = false, unique = true, length = 36)
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    private UUID public_id;
+    private UUID publicId;
 
     @NotNull
     @Email
@@ -91,12 +91,12 @@ public class Tenants {
         this.id = id;
     }
 
-    public UUID getPublic_id() {
-        return public_id;
+    public UUID getPublicId() {
+        return publicId;
     }
 
-    public void setPublic_id(UUID public_id) {
-        this.public_id = public_id;
+    public void setPublicId(UUID public_id) {
+        this.publicId = public_id;
     }
 
     public String getCnpj() {
@@ -187,5 +187,7 @@ public class Tenants {
     public void setCredentials(List<MarketplaceTokens> credentials) {
         this.credentials = credentials;
     }
+
+
 
 }
