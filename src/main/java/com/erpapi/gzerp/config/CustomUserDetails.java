@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.UUID;
 
 public class CustomUserDetails implements UserDetails {
 
@@ -20,16 +21,20 @@ public class CustomUserDetails implements UserDetails {
         this.authorities = authorities;
     }
 
-    public long getId() {
-        return user.getId();
+    public UUID getId() {
+        return user.getPublicId();
     }
 
     public String getimageUrl(){
         return user.getImageUrl();
     }
 
-    public long getTenantId(){
+    public long getInternalTenantId(){
         return user.getTenant().getId();
+    }
+
+    public UUID getPublicTenantId(){
+        return user.getTenant().getPublicId();
     }
 
     public UserType getUserType(){

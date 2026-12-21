@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 @Component
 public class JwtConfig {
@@ -43,7 +44,7 @@ public class JwtConfig {
                 .claim("id", user.getId())
                 .claim("name", user.getName())
                 .claim("companyName", user.getRazaoSocial())
-                .claim("tenantId", user.getTenantId())
+                .claim("tenantId", user.getPublicTenantId())
                 .claim("userType", user.getUserType().name())
                 .claim("roles", roles )
                 .claim("email", user.getEmail())
@@ -63,16 +64,16 @@ public class JwtConfig {
                 .getPayload();
     }
 
-    public Long extractId(String token){
-        return extractAllClaims(token).get("id",Long.class);
+    public UUID extractId(String token){
+        return extractAllClaims(token).get("id",UUID.class);
     }
 
     public String extractUsername(String token){
         return extractAllClaims(token).getSubject();
     }
 
-    public Long extractTenantId(String token){
-        return extractAllClaims(token).get("tenantId", Long.class);
+    public UUID extractTenantId(String token){
+        return extractAllClaims(token).get("tenantId", UUID.class);
     }
 
     public String extractUserType(String token){

@@ -62,12 +62,10 @@ public class AuthResource {
                 .sameSite("Strict")
                 .build();
 
-
-
         LoginResponseDto responseDto = new LoginResponseDto(accessToken
                 ,jwtConfig.getExpirationMs() / 1000
                 ,userDetails.getUser().getPublicId()
-                ,userDetails.getTenantId()
+                ,userDetails.getPublicTenantId()
                 ,userDetails.getUser().getUserType());
 
 

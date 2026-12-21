@@ -1,8 +1,9 @@
 package com.erpapi.gzerp.services.rabbitMq;
-
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
 
 @Service
 public class PublisherService {
@@ -16,7 +17,9 @@ public class PublisherService {
         this.rabbitTemplate = rabbitTemplate;
     }
 
-    public void publishSyncQueue(String message){
+
+
+    public void publishSyncQueue(Message message) {
         rabbitTemplate.convertAndSend("products",productsSyncRoute, message);
     }
 

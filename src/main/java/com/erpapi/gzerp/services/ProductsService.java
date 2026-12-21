@@ -37,13 +37,15 @@ public class ProductsService {
     private final TenantsRepo tenantsRepo;
     private final MarketplaceListingRepo listingRepo;
     private final CategoryRepo categoryRepo;
+    private final PythonService pythonService;
 
 
-    public ProductsService(ProductsRepo productsRepo, TenantsRepo tenantsRepo, MarketplaceListingRepo listingRepo, CategoryRepo categoryRepo) {
+    public ProductsService(ProductsRepo productsRepo, TenantsRepo tenantsRepo, MarketplaceListingRepo listingRepo, CategoryRepo categoryRepo,PythonService pythonService) {
         this.productsRepo = productsRepo;
         this.tenantsRepo = tenantsRepo;
         this.listingRepo = listingRepo;
         this.categoryRepo = categoryRepo;
+        this.pythonService = pythonService;
     }
 
 
@@ -283,7 +285,7 @@ public class ProductsService {
 
         Long tenantId = TenantContext.required();
 
-        Tenants tenant = tenantsRepo.findById(tenantId).orElseThrow(() -> new TenantNotFoundException(tenantId));
+        Tenants tenant = tenantsRepo.findById(tenantId).orElseThrow(() -> new TenantNotFoundException(tenantId + ""));
 
         verifyUse(dto,tenant.getId());
 
@@ -481,6 +483,10 @@ public class ProductsService {
         List<Long> productIds = products.stream().map(Products::getId).toList();
 
         productsRepo.deactivateByTenant_IdAndActiveTrueAndIdIn(productIds,tenantId);
+    }
+
+    public void publishSync(MarketplaceSyncRequest requestDto, UUID marketplaceTokenPublicId){
+        pythonService.publishSync(requestDto,marketplaceTokenPublicId);
     }
 
 

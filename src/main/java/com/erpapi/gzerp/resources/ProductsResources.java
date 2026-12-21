@@ -130,6 +130,17 @@ public class ProductsResources {
         return ResponseEntity.ok().body(service.createCategory(dto));
     }
 
+    @PostMapping("/sync/{marketplaceTokenPublicId}")
+    public ResponseEntity<String> publishSyncQueue(
+            @PathVariable @Valid UUID marketplaceTokenPublicId,
+            @RequestBody @Valid MarketplaceSyncRequest requestDto){
+        service.publishSync(requestDto,marketplaceTokenPublicId);
+
+        return ResponseEntity.noContent().build();
+
+    }
+
+
 
 
 

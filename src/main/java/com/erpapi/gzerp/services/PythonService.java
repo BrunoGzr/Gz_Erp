@@ -1,15 +1,25 @@
 package com.erpapi.gzerp.services;
 
+import com.erpapi.gzerp.dto.Products.MarketplaceSyncQueue;
+import com.erpapi.gzerp.dto.Products.MarketplaceSyncRequest;
 import com.erpapi.gzerp.dto.Products.MarketplaceSyncResponse;
 import com.erpapi.gzerp.enums.Marketplace;
+import com.erpapi.gzerp.exceptions.EntityNotFoundException;
 import com.erpapi.gzerp.exceptions.InvalidCredentialsException;
+import com.erpapi.gzerp.exceptions.TenantNotFoundException;
 import com.erpapi.gzerp.integrations.shopee.services.ShopeeService;
 import com.erpapi.gzerp.models.MarketplaceTokens;
+import com.erpapi.gzerp.models.Tenants;
 import com.erpapi.gzerp.repositories.MarketplacesTokensRepo;
+import com.erpapi.gzerp.repositories.TenantsRepo;
+import com.erpapi.gzerp.security.TenantContext;
+import com.erpapi.gzerp.services.rabbitMq.PublisherService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.ByteArrayOutputStream;
@@ -27,24 +37,34 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 
 @Service
 public class PythonService {
 
-    private static final String HEADER_SIGN = "X-Sign";
-    private static final String HEADER_TIME = "X-Timestamp";
+
+    private final TenantsRepo tenantsRepo;
+    @Value("${HEADER_SIGN_NAME}")
+    private String HEADER_SIGN;
+
+    @Value("${HEADER_TIME_NAME}")
+    private String HEADER_TIME;
+
     private final MarketplacesTokensRepo marketplacesTokensRepo;
     private final ShopeeService shopeeService;
-
-
 
     private final String algorithm = "HmacSha256";
 
     private final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS");
 
-    public PythonService(ShopeeService shopeeService, MarketplacesTokensRepo marketplacesTokensRepo) {
+    private final PublisherService publisherService;
+
+    public PythonService(ShopeeService shopeeService, MarketplacesTokensRepo marketplacesTokensRepo, PublisherService publisherService, TenantsRepo tenantsRepo) {
         this.shopeeService = shopeeService;
         this.marketplacesTokensRepo = marketplacesTokensRepo;
+        this.publisherService = publisherService;
+        this.tenantsRepo = tenantsRepo;
     }
 
     @Value("${PYTHON_SIGNATURE}")
@@ -121,9 +141,9 @@ public class PythonService {
         }
     }
 
-    public String generatePass(String payload){
+    public String generatePass(String payload, String timestamp){
 
-        String now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS).format(TS_FMT);
+        String now = timestamp;
         String data = now + "." + payload;
 
         Mac mac;
@@ -159,11 +179,50 @@ public class PythonService {
 
         store = shopeeService.resolveValidTokenShopee(store);
 
-        return new MarketplaceSyncResponse(Marketplace.SHOPEE,store.getId(),store.getAccessToken(),store.getAccessTokenExpiresAt().toString(),store.getTenant().getPublicId());
+        return new MarketplaceSyncResponse(Marketplace.SHOPEE,store.getPublicId(),store.getAccessToken(),store.getAccessTokenExpiresAt().toString(),store.getTenant().getPublicId());
 
     }
 
+    @Transactional
+    public void publishSync(MarketplaceSyncRequest dto, UUID marketplaceTokensId){
+        Long tenantId = TenantContext.required();
 
+        MarketplaceTokens token = marketplacesTokensRepo.findByPublicIdAndTenant_Id(marketplaceTokensId,tenantId).orElseThrow(
+                () -> new EntityNotFoundException("Invalid request: marketplace entity not found.")
+        );
+
+        if (dto.marketplace() != token.getMarketplace()){
+            throw new InvalidCredentialsException("Invalid request: Invalid Marketplace");
+        }
+
+        MarketplaceSyncQueue queueBody = new MarketplaceSyncQueue(token.getPublicId(),token.getTenant().getPublicId());
+
+        ObjectMapper mapper = new ObjectMapper();
+
+        byte[] bodyBytes;
+
+        try {
+            bodyBytes = mapper.writeValueAsBytes(queueBody);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Internal error, please try again later" + e);
+        }
+
+
+        String timestamp = this.generateTimestampString();
+        String sign = HexFormat.of().formatHex(generatePassForVerify(bodyBytes, timestamp));
+
+        Message message = MessageBuilder.withBody(bodyBytes)
+                .setHeader(getHeaderSign(),sign)
+                .setHeader(getHeaderTime(),timestamp)
+                .setContentType("application/json")
+                .build();
+
+        publisherService.publishSyncQueue(message);
+    }
+
+    private String generateTimestampString (){
+        return LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS).format(TS_FMT);
+    }
 
 
 

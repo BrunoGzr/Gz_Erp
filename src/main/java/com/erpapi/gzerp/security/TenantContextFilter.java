@@ -31,7 +31,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
         }
 
         try{
-            ScopedValue.where(TenantContext.TENANT_ID, userDetails.getTenantId()).call(() -> {
+            ScopedValue.where(TenantContext.TENANT_ID, userDetails.getInternalTenantId()).call(() -> {
                     filterChain.doFilter(request,response);
             return null;
             });

@@ -81,8 +81,7 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.POST,"/register",
                                         "/api/auth/login",
                                         "/api/auth/logout",
-                                        "/api/auth/refresh",
-                                        "/api/queue/test/*"
+                                        "/api/auth/refresh"
                                 ).permitAll()
                                 .requestMatchers(HttpMethod.GET,"/",
                                         "/error",

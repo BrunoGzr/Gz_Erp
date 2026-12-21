@@ -11,14 +11,14 @@ public class LoginResponseDto {
     private Long expirationInSec;
     private String refreshToken;
     private UUID userPublicId;
-    private Long tenantId;
+    private UUID tenantId;
     private String userType;
 
     public LoginResponseDto() {
         this.type = "Bearer";
     }
 
-    public LoginResponseDto(String token, Long expirationInSec, UUID userId, Long tenantId, UserType userType) {
+    public LoginResponseDto(String token, Long expirationInSec, UUID userId, UUID tenantId, UserType userType) {
         this.token = token;
         this.type = "Bearer";
         this.expirationInSec = expirationInSec;
@@ -67,11 +67,11 @@ public class LoginResponseDto {
         this.userPublicId = userPublicId;
     }
 
-    public Long getTenantId() {
+    public UUID getTenantId() {
         return tenantId;
     }
 
-    public void setTenantId(Long tenantId) {
+    public void setTenantId(UUID tenantId) {
         this.tenantId = tenantId;
     }
 
