@@ -42,14 +42,32 @@ public class RabbitMQConfig {
 
         DirectExchange products = new DirectExchange("products",true,false);
 
-        Queue productsSync = QueueBuilder.durable("products.sync").build();
-        Queue productsSyncResponse = QueueBuilder.durable("products.sync.response").build();
+        Queue productsSyncShopee = QueueBuilder.durable("products.sync.shopee").build();
+        Queue productsSyncShopeeCount = QueueBuilder.durable("products.sync.shopee.count").build();
+        Queue productsSyncShopeeCountRetry = QueueBuilder.durable("products.sync.shopee.count.retry").build();
+        Queue productsSyncShopeePage = QueueBuilder.durable("products.sync.shopee.page").build();
+        Queue productsSyncShopeePageRetry = QueueBuilder.durable("products.sync.shopee.page.retry").build();
+        Queue productsSyncShopeeResult = QueueBuilder.durable("products.sync.shopee.result").build();
+        Queue productsSyncShopeeFailed = QueueBuilder.durable("products.sync.shopee.failed").build();
+
+
+
+
 
 
 
         return new Declarables(
-                products, productsSync, BindingBuilder.bind(productsSync).to(products).with("products.sync"),
-                products, productsSyncResponse, BindingBuilder.bind(productsSyncResponse).to(products).with("products.sync.response")
+                products, productsSyncShopee, BindingBuilder.bind(productsSyncShopee).to(products).with("products.sync.shopee"),
+                products, productsSyncShopeeCount, BindingBuilder.bind(productsSyncShopeeCount).to(products).with("products.sync.shopee.count"),
+                products, productsSyncShopeeCountRetry, BindingBuilder.bind(productsSyncShopeeCountRetry).to(products).with("products.sync.shopee.count.retry"),
+                products, productsSyncShopeePage, BindingBuilder.bind(productsSyncShopeePage).to(products).with("products.sync.shopee.page"),
+                products, productsSyncShopeePageRetry, BindingBuilder.bind(productsSyncShopeePageRetry).to(products).with("products.sync.shopee.page.retry"),
+                products, productsSyncShopeeResult, BindingBuilder.bind(productsSyncShopeeResult).to(products).with("products.sync.shopee.result"),
+                products, productsSyncShopeeFailed, BindingBuilder.bind(productsSyncShopeeFailed).to(products).with("products.sync.shopee.failed")
+
+
+
+
         );
     }
 

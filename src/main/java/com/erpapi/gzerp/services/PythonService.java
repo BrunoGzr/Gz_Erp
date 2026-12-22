@@ -179,7 +179,12 @@ public class PythonService {
 
         store = shopeeService.resolveValidTokenShopee(store);
 
-        return new MarketplaceSyncResponse(Marketplace.SHOPEE,store.getPublicId(),store.getAccessToken(),store.getAccessTokenExpiresAt().toString(),store.getTenant().getPublicId());
+        return new MarketplaceSyncResponse(Marketplace.SHOPEE
+                ,store.getPublicId()
+                ,store.getShopId()
+                ,store.getAccessToken()
+                ,store.getAccessTokenExpiresAt().toString()
+                ,store.getTenant().getPublicId());
 
     }
 
@@ -195,7 +200,11 @@ public class PythonService {
             throw new InvalidCredentialsException("Invalid request: Invalid Marketplace");
         }
 
-        MarketplaceSyncQueue queueBody = new MarketplaceSyncQueue(token.getPublicId(),token.getTenant().getPublicId());
+        MarketplaceSyncQueue queueBody = new MarketplaceSyncQueue(
+                token.getPublicId()
+                ,token.getTenant().getPublicId()
+                ,token.getMarketplace()
+                ,UUID.randomUUID());
 
         ObjectMapper mapper = new ObjectMapper();
 
@@ -217,7 +226,7 @@ public class PythonService {
                 .setContentType("application/json")
                 .build();
 
-        publisherService.publishSyncQueue(message);
+        publisherService.publishSyncQueue(message, queueBody.marketplace());
     }
 
     private String generateTimestampString (){

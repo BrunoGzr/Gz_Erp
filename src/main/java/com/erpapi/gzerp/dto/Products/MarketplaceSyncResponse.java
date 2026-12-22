@@ -7,6 +7,7 @@ import java.util.UUID;
 public record MarketplaceSyncResponse(
         Marketplace marketplace,
         UUID marketplaceAccountId,
+        Long shopId,
         String accessToken,
         String accessExpiresIn,
         UUID tenantId

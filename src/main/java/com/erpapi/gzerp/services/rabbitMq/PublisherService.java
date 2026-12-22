@@ -1,4 +1,5 @@
 package com.erpapi.gzerp.services.rabbitMq;
+import com.erpapi.gzerp.enums.Marketplace;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,8 +20,8 @@ public class PublisherService {
 
 
 
-    public void publishSyncQueue(Message message) {
-        rabbitTemplate.convertAndSend("products",productsSyncRoute, message);
+    public void publishSyncQueue(Message message, Marketplace marketplace) {
+        rabbitTemplate.convertAndSend("products",productsSyncRoute + "." + marketplace.name().toLowerCase(), message);
     }
 
 
